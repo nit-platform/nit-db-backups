@@ -52,8 +52,9 @@ jobs:
             | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           sudo apt-get update -qq
           sudo apt-get install -y -qq "postgresql-client-${PG_MAJOR}" age
-          psql --version
-          pg_dump --version
+          echo "/usr/lib/postgresql/${PG_MAJOR}/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/${PG_MAJOR}/bin/psql --version
+          /usr/lib/postgresql/${PG_MAJOR}/bin/pg_dump --version
           age --version
 
       - name: Validate secrets / variables
@@ -84,6 +85,8 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
+          export PATH="/usr/lib/postgresql/${PG_MAJOR}/bin:$PATH"
+          pg_dump --version
           # Never echo SUPABASE_DB_URL.
           # Hosted Supabase: custom roles usually cannot get USAGE on schema auth
           # (postgres lacks GRANT OPTION; owner is supabase_admin). Try auth, then fall back.
@@ -121,6 +124,8 @@ jobs:
           PGPASSWORD: postgres
         run: |
           set -euo pipefail
+          export PATH="/usr/lib/postgresql/${PG_MAJOR}/bin:$PATH"
+          pg_restore --version
           export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGDATABASE=restore_test
 
           psql -v ON_ERROR_STOP=1 <<'SQL'
